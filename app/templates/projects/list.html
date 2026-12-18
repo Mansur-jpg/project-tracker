@@ -1,14 +1,24 @@
 {% extends "base.html" %}
+{% block title %}Проекты — Project Tracker{% endblock %}
 {% block content %}
-<h1>Проекты</h1>
-<a class="btn btn-primary mb-3" href="{{ url_for('projects.create') }}">Новый проект</a>
-<div class="list-group">
+<div class="page-heading">
+  <div><div class="eyebrow">Рабочее пространство</div><h1>Проекты</h1><p class="muted-copy">Все твои направления в одном месте.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('projects.create') }}">+ Новый проект</a>
+</div>
+<div class="project-grid">
 {% for project in projects %}
-  <a class="list-group-item list-group-item-action" href="{{ url_for('projects.detail', project_id=project.id) }}">
-    {{ project.name }} · {{ project.priority }} · {{ project.tasks|length }} задач
-  </a>
+  {% set stats = project_summary(project) %}
+  <article class="project-tile">
+    <div class="tile-top"><span class="priority priority-{{ project.priority|lower }}">{{ priority_labels.get(project.priority, project.priority) }} приоритет</span></div>
+    <h2><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.name }}</a></h2>
+    <p class="muted-copy">{{ project.description or 'Описание пока не добавлено.' }}</p>
+    <div class="tile-progress"><span>Выполнено {{ stats.done }} из {{ stats.total }}</span><strong>{{ stats.percent }}%</strong></div>
+    <div class="progress-track"><span style="width: {{ stats.percent }}%"></span></div>
+    <div class="tile-footer"><span>Дедлайн · {{ russian_date(project.deadline) }}</span>
+      <a href="{{ url_for('projects.detail', project_id=project.id) }}">Открыть →</a></div>
+  </article>
 {% else %}
-  <p>Проектов пока нет.</p>
+  <div class="surface empty-copy">Проектов пока нет. Создай первый проект, чтобы добавить задачи.</div>
 {% endfor %}
 </div>
 {% endblock %}

@@ -39,31 +39,45 @@ def task_frame(projects):
 
 def chart_png(frame, kind):
     """Строит выбранный график и возвращает PNG в памяти."""
+    labels = {"Todo": "К выполнению", "In Progress": "В работе", "Done": "Выполнено",
+              "High": "Высокий", "Medium": "Средний", "Low": "Низкий",
+              "Overdue": "Просрочено", "Unknown": "Не определён"}
+    titles = {"status": "Статусы задач", "priority": "Приоритеты задач",
+              "risk": "Риски задач", "load": "Задачи по дедлайнам",
+              "hours": "План и факт по проектам", "overrun": "Отклонение по приоритетам"}
     fig = Figure(figsize=(8, 4.5), tight_layout=True)
     ax = fig.subplots()
     if frame.empty:
-        ax.text(0.5, 0.5, "No data", ha="center", transform=ax.transAxes)
+        ax.text(0.5, 0.5, "Нет данных", ha="center", transform=ax.transAxes)
     elif kind in ("status", "priority", "risk"):
-        pd.crosstab(frame["project"], frame[kind]).plot.bar(ax=ax)
-        ax.set_ylabel("Tasks")
+        table = pd.crosstab(frame["project"], frame[kind]).rename(columns=labels)
+        table.plot.bar(ax=ax)
+        ax.set_xlabel("Проект")
+        ax.set_ylabel("Задачи")
+        ax.legend(title="Категория")
     elif kind == "load":
         counts = frame.dropna(subset=["deadline"]).groupby("deadline").size()
         if not counts.empty:
             counts.plot.bar(ax=ax)
-        ax.set_ylabel("Tasks")
+        else:
+            ax.text(0.5, 0.5, "Нет дедлайнов", ha="center", transform=ax.transAxes)
+        ax.set_xlabel("Дата")
+        ax.set_ylabel("Задачи")
     elif kind == "hours":
-        frame.groupby("project")[["plan", "fact"]].sum().plot.bar(ax=ax)
-        ax.set_ylabel("Hours")
+        frame.groupby("project")[["plan", "fact"]].sum().rename(
+            columns={"plan": "План", "fact": "Факт"}).plot.bar(ax=ax)
+        ax.set_xlabel("Проект")
+        ax.set_ylabel("Часы")
     elif kind == "overrun":
-        completed = frame[frame["fact"] > 0].copy()
-        if not completed.empty:
-            completed["overrun"] = completed["fact"] - completed["plan"]
-            completed.groupby("priority")["overrun"].mean().plot.bar(ax=ax)
-        ax.set_ylabel("Hours")
-    elif kind == "github":
-        ax.text(0.5, 0.5, "See repository statistics on project page", ha="center",
-                transform=ax.transAxes)
-    ax.set_title(kind.capitalize())
+        worked = frame[frame["fact"] > 0].copy()
+        if not worked.empty:
+            worked["overrun"] = worked["fact"] - worked["plan"]
+            worked.groupby("priority")["overrun"].mean().rename(index=labels).plot.bar(ax=ax)
+        else:
+            ax.text(0.5, 0.5, "Нет фактических часов", ha="center", transform=ax.transAxes)
+        ax.set_xlabel("Приоритет")
+        ax.set_ylabel("Среднее отклонение, ч")
+    ax.set_title(titles.get(kind, "Аналитика"))
     output = BytesIO()
     fig.savefig(output, format="png")
     return output.getvalue()
@@ -83,14 +97,14 @@ def github_chart(projects):
     """Строит график сохранённой статистики репозиториев."""
     fig = Figure(figsize=(8, 4.5), tight_layout=True)
     ax = fig.subplots()
-    rows = [{"project": p.name, "commits": p.github_stat.commits,
-             "open issues": p.github_stat.open_issues} for p in projects if p.github_stat]
+    rows = [{"Проект": p.name, "Коммиты": p.github_stat.commits,
+             "Открытые задачи": p.github_stat.open_issues} for p in projects if p.github_stat]
     if rows:
-        pd.DataFrame(rows).set_index("project").plot.bar(ax=ax)
-        ax.set_ylabel("Count")
+        pd.DataFrame(rows).set_index("Проект").plot.bar(ax=ax)
+        ax.set_ylabel("Количество")
     else:
-        ax.text(0.5, 0.5, "No synced repositories", ha="center", transform=ax.transAxes)
-    ax.set_title("GitHub statistics")
+        ax.text(0.5, 0.5, "Нет синхронизированных репозиториев", ha="center", transform=ax.transAxes)
+    ax.set_title("Статистика GitHub")
     output = BytesIO()
     fig.savefig(output, format="png")
     return output.getvalue()

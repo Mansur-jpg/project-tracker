@@ -1,43 +1,78 @@
 {% extends "base.html" %}
+{% block title %}{{ project.name }} — Project Tracker{% endblock %}
 {% block content %}
-<h1>{{ project.name }}</h1>
-<p>{{ project.description or 'Без описания' }}</p>
-<p>Приоритет {{ project.priority }} · Дедлайн {{ project.deadline or 'не указан' }}</p>
-<a class="btn btn-outline-primary" href="{{ url_for('projects.edit', project_id=project.id) }}">Редактировать</a>
-<form class="d-inline" method="post" action="{{ url_for('projects.delete', project_id=project.id) }}">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <button class="btn btn-outline-danger">Удалить проект</button>
-</form>
-<hr>
-<h2>GitHub</h2>
-{% if project.github_url %}
-  <p>{{ project.github_url }}</p>
-  <form method="post" action="{{ url_for('projects.sync', project_id=project.id) }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button class="btn btn-outline-primary">Обновить статистику</button>
-  </form>
-{% else %}<p>Добавьте ссылку на репозиторий в настройках проекта.</p>{% endif %}
-{% if project.github_stat %}
-  <p>Коммиты {{ project.github_stat.commits }} · Открытые issues {{ project.github_stat.open_issues }}
-     · Последний push {{ project.github_stat.last_push or 'нет' }}</p>
-{% endif %}
-<hr>
-<h2>Задачи</h2>
-<a class="btn btn-primary mb-3" href="{{ url_for('tasks.create', project_id=project.id) }}">Добавить задачу</a>
-{% for task in project.tasks %}
-  <div class="card card-body mb-2">
-    <strong>{{ task.title }}</strong>
-    <span>{{ task.status }} · {{ task.priority }} · {{ task.deadline or 'без дедлайна' }}
-      · {{ task.actual_hours }}/{{ task.estimated_hours }} ч</span>
-    <div class="mt-2">
-      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('tasks.edit', task_id=task.id) }}">Изменить</a>
-      {% for endpoint, label in [('tasks.done', 'Выполнено'), ('tasks.delete', 'Удалить')] %}
-      <form class="d-inline" method="post" action="{{ url_for(endpoint, task_id=task.id) }}">
+{% set stats = project_summary(project) %}
+<a class="back-link" href="{{ url_for('projects.index') }}">← Все проекты</a>
+<section class="surface project-overview">
+  <div class="page-heading">
+    <div><div class="eyebrow">Проект</div><h1>{{ project.name }}</h1></div>
+    <div class="actions">
+      <a class="btn btn-outline-primary" href="{{ url_for('projects.edit', project_id=project.id) }}">Редактировать</a>
+      <form method="post" action="{{ url_for('projects.delete', project_id=project.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn btn-sm btn-outline-secondary">{{ label }}</button>
+        <button class="btn btn-quiet-danger" type="submit">Удалить</button>
       </form>
-      {% endfor %}
     </div>
   </div>
-{% else %}<p>Задач пока нет.</p>{% endfor %}
+  <div class="eyebrow">Описание</div>
+  <p>{{ project.description or 'Описание пока не добавлено.' }}</p>
+  <div class="facts">
+    <div><small>Приоритет</small><strong>{{ priority_labels.get(project.priority, project.priority) }}</strong></div>
+    <div><small>Дедлайн</small><strong>{{ russian_date(project.deadline) }}</strong></div>
+    <div><small>Готовность</small><strong>{{ stats.percent }}%</strong></div>
+  </div>
+  <div class="github-area">
+    <div><div class="eyebrow">Репозиторий GitHub</div>
+      {% if project.github_url %}
+        <a href="{{ project.github_url }}" target="_blank" rel="noopener noreferrer">{{ project.github_url }}</a>
+        {% if project.github_stat %}
+          <p class="muted-copy mb-0">Коммиты · {{ project.github_stat.commits }} · Открытые задачи GitHub · {{ project.github_stat.open_issues }}
+            · Последнее обновление · {{ project.github_stat.last_push or 'нет данных' }}</p>
+        {% endif %}
+      {% else %}<p class="muted-copy mb-0">Ссылка на репозиторий пока не добавлена.</p>{% endif %}
+    </div>
+    {% if project.github_url %}
+      <form method="post" action="{{ url_for('projects.sync', project_id=project.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-primary">Обновить статистику</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+<div class="section-heading">
+  <div><div class="eyebrow">Работа по проекту</div><h2>Задачи</h2></div>
+  <a class="btn btn-primary" href="{{ url_for('tasks.create', project_id=project.id) }}">+ Добавить задачу</a>
+</div>
+<div class="task-grid">
+{% for task in project.tasks %}
+  <article class="task-tile">
+    <div class="tile-top"><span class="status-pill">{{ status_labels.get(task.status, task.status) }}</span>
+      <span class="priority priority-{{ task.priority|lower }}">{{ priority_labels.get(task.priority, task.priority) }}</span></div>
+    <h3>{{ task.title }}</h3>
+    <p class="muted-copy">{{ russian_date(task.deadline) }} · {{ task.actual_hours }}/{{ task.estimated_hours }} ч</p>
+    <div class="actions">
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('tasks.edit', task_id=task.id) }}">Изменить</a>
+      {% if task.status != 'Done' %}
+      <form method="post" action="{{ url_for('tasks.done', task_id=task.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-soft">Выполнено</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{{ url_for('tasks.delete', task_id=task.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-quiet-danger">Удалить</button>
+      </form>
+    </div>
+  </article>
+{% else %}<p class="empty-copy">Задач пока нет.</p>{% endfor %}
+</div>
+<section class="surface project-insights">
+  <h3 class="section-title">Краткая аналитика проекта</h3>
+  <div class="mini-stats">
+    <div><strong>{{ stats.done }}/{{ stats.total }}</strong><span>выполнено</span></div>
+    <div><strong>{{ stats.overdue }}</strong><span>просрочено</span></div>
+    <div><strong>{{ stats.fact }}/{{ stats.plan }}</strong><span>часов факт / план</span></div>
+  </div>
+  <div class="progress-track"><span style="width: {{ stats.percent }}%"></span></div>
+</section>
 {% endblock %}

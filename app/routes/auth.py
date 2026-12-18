@@ -47,3 +47,21 @@ def login():
 def logout():
     logout_user()
     return redirect(url_for("auth.login"))
+
+@auth_bp.route("/account", methods=["GET", "POST"])
+@login_required
+def account():
+    from app.forms.account_forms import AccountForm
+    form = AccountForm(obj=current_user)
+    if form.validate_on_submit():
+        username = form.username.data.strip()
+        other = User.query.filter(User.username == username, User.id != current_user.id).first()
+        if other:
+            flash("Это имя уже занято.", "warning")
+        else:
+            current_user.username = username
+            current_user.work_hours_per_day = form.work_hours_per_day.data
+            db.session.commit()
+            flash("Настройки аккаунта сохранены.", "success")
+            return redirect(url_for("auth.account"))
+    return render_template("auth/account.html", form=form)

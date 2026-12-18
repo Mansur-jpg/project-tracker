@@ -1,35 +1,64 @@
 {% extends "base.html" %}
+{% block title %}Расписание — Project Tracker{% endblock %}
 {% block content %}
-<h1>Расписание</h1>
-<form method="post" class="card card-body mb-3">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <input type="hidden" name="action" value="settings">
-  <label class="form-label">Рабочих часов в день</label>
-  <input class="form-control mb-2" type="number" name="hours" step="0.5" min="0.5" max="16" value="{{ current_user.work_hours_per_day }}" required>
-  <button class="btn btn-outline-primary">Сохранить норму</button>
-</form>
-<form method="post" class="card card-body mb-3">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <input type="hidden" name="action" value="restriction">
-  <label class="form-label">Особый день</label>
-  <input class="form-control mb-2" type="date" name="date" required>
-  <select name="kind" class="form-select mb-2">
-    <option value="rest">Отдых</option><option value="meeting">Встречи (50%)</option>
-    <option value="normal">Обычный день</option>
-  </select>
-  <button class="btn btn-outline-primary">Сохранить день</button>
-</form>
-<form method="post">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <input type="hidden" name="action" value="plan">
-  <button class="btn btn-primary mb-3">Пересчитать план</button>
-</form>
-<div class="list-group">
-{% for slot in slots %}
-  <div class="list-group-item">{{ slot.date }} ·
-    {% if slot.task %}{{ slot.task.title }} · {{ slot.hours }} ч
-    {% else %}{{ 'Отдых' if slot.kind == 'rest' else 'Встречи' }}{% endif %}
-  </div>
-{% else %}<p>Расписание пока пусто.</p>{% endfor %}
+<div class="page-heading" id="calendar">
+  <div><div class="eyebrow">Планирование</div><h1>Расписание</h1>
+    <p class="muted-copy">Посмотри, какие задачи запланированы на каждый день.</p></div>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="plan">
+    <button class="btn btn-primary">Распределить задачи</button>
+  </form>
 </div>
+<section class="surface calendar-surface" aria-label="Календарь на неделю">
+  <div class="calendar-toolbar">
+    <strong>{{ russian_date(calendar[0].date) }} — {{ russian_date(calendar[-1].date) }}</strong>
+    <div class="actions">
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('schedule.index', week=previous.isoformat(), _anchor='calendar') }}">←</a>
+      <a class="btn btn-sm btn-soft" href="{{ url_for('schedule.index', _anchor='calendar') }}">Сегодня</a>
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('schedule.index', week=next_week.isoformat(), _anchor='calendar') }}">→</a>
+    </div>
+  </div>
+  <div class="calendar-grid">
+  {% for day in calendar %}
+    <div class="calendar-day {% if day.date == today %}is-today{% endif %}">
+      <div class="day-heading"><span>{{ day.label }}</span><strong>{{ day.date.day }}</strong></div>
+      {% if day.date == today %}<span class="today-tag">Сегодня</span>{% endif %}
+      {% for slot in day.slots %}
+        {% if slot.task %}
+          <a class="calendar-task" href="{{ url_for('projects.detail', project_id=slot.task.project_id) }}">
+            <strong>{{ slot.task.title }}</strong><small>{{ slot.hours }} ч</small>
+          </a>
+        {% else %}
+          <span class="calendar-task rest-task">{{ 'Отдых' if slot.kind == 'rest' else 'Встречи' }}</span>
+        {% endif %}
+      {% else %}<span class="day-empty">Свободно</span>{% endfor %}
+    </div>
+  {% endfor %}
+  </div>
+</section>
+<details class="surface settings-panel">
+  <summary>Настройки доступного времени</summary>
+  <div class="settings-grid">
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="settings">
+      <label class="form-label" for="hours">Рабочих часов в день</label>
+      <input class="form-control" id="hours" type="number" name="hours" step="0.5" min="0.5" max="16" value="{{ current_user.work_hours_per_day }}" required>
+      <button class="btn btn-outline-primary">Сохранить норму</button>
+    </form>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="restriction">
+      <label class="form-label" for="day">Особый день</label>
+      <input class="form-control" id="day" type="date" name="date" required>
+      <select name="kind" class="form-select" aria-label="Тип дня">
+        <option value="rest">Отдых</option><option value="meeting">Встречи (50%)</option>
+        <option value="normal">Обычный день</option>
+      </select>
+      <button class="btn btn-outline-primary">Сохранить день</button>
+    </form>
+  </div>
+  <p class="chart-note">После изменения настроек нажми «Распределить задачи» ещё раз.</p>
+</details>
 {% endblock %}

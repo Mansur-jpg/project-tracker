@@ -31,6 +31,13 @@ def create_app(config_object=None):
     for blueprint in (main_bp, auth_bp, projects_bp, tasks_bp, analytics_bp, schedule_bp):
         app.register_blueprint(blueprint)
 
+    from app.services.insights import STATUS_LABELS, PRIORITY_LABELS, russian_date, project_summary
+
+    @app.context_processor
+    def display_helpers():
+        return {"status_labels": STATUS_LABELS, "priority_labels": PRIORITY_LABELS,
+                "russian_date": russian_date, "project_summary": project_summary}
+
     with app.app_context():
         db.create_all()
     return app

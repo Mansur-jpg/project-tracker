@@ -5,6 +5,7 @@ from app.extensions import db
 from app.models import Task
 from app.forms.task_forms import TaskForm
 from app.routes.projects import owned_project
+from app.services.insights import track_completion
 
 tasks_bp = Blueprint("tasks", __name__, url_prefix="/tasks")
 
@@ -23,6 +24,7 @@ def create(project_id):
     if form.validate_on_submit():
         task = Task(project=project)
         form.populate_obj(task)
+        track_completion(task)
         db.session.add(task)
         db.session.commit()
         return redirect(url_for("projects.detail", project_id=project.id))
@@ -35,7 +37,9 @@ def edit(task_id):
     task = owned_task(task_id)
     form = TaskForm(obj=task)
     if form.validate_on_submit():
+        previous = task.status
         form.populate_obj(task)
+        track_completion(task, previous)
         db.session.commit()
         return redirect(url_for("projects.detail", project_id=task.project_id))
     return render_template("tasks/form.html", form=form, heading="Редактирование задачи")
@@ -45,7 +49,9 @@ def edit(task_id):
 @login_required
 def done(task_id):
     task = owned_task(task_id)
+    previous = task.status
     task.status = "Done"
+    track_completion(task, previous)
     db.session.commit()
     return redirect(url_for("projects.detail", project_id=task.project_id))
 

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "form_fields.html" import render_form %}
+{% block title %}Аккаунт — Project Tracker{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">Настройки</div><h1>Аккаунт</h1>
+<p class="muted-copy">{{ current_user.email }}</p></div></div>
+<div class="narrow-form">{{ render_form(form) }}</div>
+{% endblock %}

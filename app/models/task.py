@@ -13,3 +13,4 @@ class Task(db.Model):
     project_id = db.Column(db.Integer, db.ForeignKey("project.id"), nullable=False)
     project = db.relationship("Project", back_populates="tasks")
     slots = db.relationship("ScheduleSlot", back_populates="task", cascade="all, delete-orphan")
+    completion = db.relationship("TaskCompletion", back_populates="task", uselist=False, cascade="all, delete-orphan")
