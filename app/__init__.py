@@ -8,6 +8,11 @@ def create_app(config_object=None):
     load_dotenv()
     app = Flask(__name__)
     app.config.from_object(config_object or "app.config.Config")
+    if app.config.get("PROJECT_ENV") == "production":
+        secret = app.config.get("SECRET_KEY", "")
+        if not isinstance(secret, str) or len(secret) < 32 or secret == "replace-this-with-a-random-secret":
+            raise RuntimeError("Для публикации задайте случайный SECRET_KEY длиной от 32 символов.")
+        app.config["SESSION_COOKIE_SECURE"] = True
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
