@@ -1,10 +1,23 @@
-from data_loader import DataLoader
-from analyzer import Analyzer
-from charts import ChartBuilder
+from pathlib import Path
+import argparse
+
+if __package__:
+    from .data_loader import DataLoader
+    from .analyzer import Analyzer
+    from .charts import ChartBuilder
+else:
+    from data_loader import DataLoader
+    from analyzer import Analyzer
+    from charts import ChartBuilder
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def main():
-    df = DataLoader("../data/project_tasks_data.csv").load()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--today", default="2026-11-23", help="Дата для оценки риска (YYYY-MM-DD)")
+    args = parser.parse_args()
+    df = DataLoader(str(ROOT / "data" / "project_tasks_data.csv"), today=args.today).load()
     print(f"Загружено строк: {len(df)}")
     print(f"Колонки: {list(df.columns)}\n")
 
@@ -21,7 +34,7 @@ def main():
     print(f"Лидер по коммитам:         {s['top_commits_project']}")
     print(f"Худшая переработка:        {s['worst_overrun_project']}")
 
-    ChartBuilder(analyzer).build_all()
+    ChartBuilder(analyzer, out_dir=str(ROOT / "charts")).build_all()
 
 
 if __name__ == "__main__":

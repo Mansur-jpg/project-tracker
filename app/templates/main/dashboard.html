@@ -1,3 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Мой день — Project Tracker{% endblock %}
-{% block content %}{# TODO: дашборд #}{% endblock %}
+{% block content %}
+<h1>Мой день</h1>
+<p>{{ current_user.username }} · {{ today }}</p>
+<div class="card card-body mb-3">
+  <strong>Выполнено {{ done }} из {{ total }} задач</strong>
+  <span>Просрочено {{ overdue|length }}</span>
+  {% if next_task %}<span>Ближайший дедлайн {{ next_task.deadline }} · {{ next_task.title }}</span>{% endif %}
+</div>
+<h2>Задачи на сегодня</h2>
+<ul>{% for task in tasks %}<li>{{ task.title }} · {{ task.project.name }}</li>
+{% else %}<li>Задач на сегодня нет.</li>{% endfor %}</ul>
+{% if overdue %}
+<h2 class="text-danger">Просроченные задачи</h2>
+<ul>{% for task in overdue %}<li>{{ task.title }} · {{ task.deadline }}</li>{% endfor %}</ul>
+{% endif %}
+<a class="btn btn-primary" href="{{ url_for('projects.index') }}">К проектам</a>
+{% endblock %}

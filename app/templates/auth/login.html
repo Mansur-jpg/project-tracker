@@ -1,3 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Вход — Project Tracker{% endblock %}
-{% block content %}{# TODO: форма входа #}{% endblock %}
+{% from "form_fields.html" import render_form %}
+{% block content %}
+<h1>Вход</h1>
+{{ render_form(form) }}
+<p class="mt-3"><a href="{{ url_for('auth.register') }}">Создать аккаунт</a></p>
+{% endblock %}

@@ -1,3 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Аналитика — Project Tracker{% endblock %}
-{% block content %}{# TODO: показатели и графики #}{% endblock %}
+{% block content %}
+<h1>Аналитика</h1>
+<div class="card card-body mb-3">
+  Всего {{ stats.total }} · Выполнено {{ stats.done }} · Просрочено {{ stats.overdue }}
+  · Высокий риск {{ stats.high }} · Среднее отклонение {{ stats.mean_overrun }} ч
+</div>
+<div class="row">
+{% for kind, label in charts.items() %}
+  <div class="col-lg-6 mb-3">
+    <div class="card card-body">
+      <h2 class="h5">{{ label }}</h2>
+      <img class="img-fluid" alt="{{ label }}" src="{{ url_for('analytics.chart', kind=kind) }}">
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

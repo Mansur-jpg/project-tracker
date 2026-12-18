@@ -1,9 +1,8 @@
 import os
 import matplotlib.pyplot as plt
-import seaborn as sns
 
 plt.rcParams["font.family"] = "DejaVu Sans"
-sns.set_theme(style="whitegrid", palette="muted")
+plt.style.use("default")
 
 
 class ChartBuilder:
@@ -93,40 +92,16 @@ class ChartBuilder:
         self._save(fig, "06_plan_vs_fact.png")
 
     def overrun_by_priority(self):
-        
+        """Среднее отклонение по приоритетам."""
         data = self.a.overrun_by_priority()
         fig, ax = plt.subplots(figsize=(8, 5))
-        sns.barplot(x="priority", y="overrun_hours", data=data,
-                    ax=ax, palette="coolwarm")
+        ax.bar(data["priority"], data["overrun_hours"], color="#4C72B0")
         ax.axhline(0, color="gray", linewidth=0.8, linestyle="--")
-        ax.set_title("Средняя переработка по приоритетам (часы)")
+        ax.set_title("Средняя переработка по приоритетам")
         ax.set_xlabel("Приоритет")
-        ax.set_ylabel("Средняя переработка, ч")
-        for i, v in enumerate(data["overrun_hours"]):
-            ax.text(i, v, f"{v:+.2f}", ha="center",
-                    va="bottom" if v >= 0 else "top")
+        ax.set_ylabel("Среднее отклонение, ч")
         self._save(fig, "07_overrun_by_priority.png")
 
-    def overrun_by_priority(self):
-        """Новый график: средняя переработка по приоритетам."""
-        data = self.a.overrun_by_priority()
-        fig, ax = plt.subplots(figsize=(8, 5))
-        sns.barplot(
-            x="priority", y="overrun_hours", data=data,
-            hue="priority",          # ← добавили: красим по приоритету
-            palette="coolwarm",
-            legend=False,            # ← и отключаем легенду (она избыточна)
-            ax=ax,
-        )
-        ax.axhline(0, color="gray", linewidth=0.8, linestyle="--")
-        ax.set_title("Средняя переработка по приоритетам (часы)")
-        ax.set_xlabel("Приоритет")
-        ax.set_ylabel("Средняя переработка, ч")
-        for i, v in enumerate(data["overrun_hours"]):
-            ax.text(i, v, f"{v:+.2f}", ha="center",
-                    va="bottom" if v >= 0 else "top")
-        self._save(fig, "07_overrun_by_priority.png")
-    
     def build_all(self):
         print("Строим графики...")
         self.status_by_project()

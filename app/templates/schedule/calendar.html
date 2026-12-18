@@ -1,3 +1,35 @@
 {% extends "base.html" %}
-{% block title %}Расписание — Project Tracker{% endblock %}
-{% block content %}{# TODO: календарь #}{% endblock %}
+{% block content %}
+<h1>Расписание</h1>
+<form method="post" class="card card-body mb-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="settings">
+  <label class="form-label">Рабочих часов в день</label>
+  <input class="form-control mb-2" type="number" name="hours" step="0.5" min="0.5" max="16" value="{{ current_user.work_hours_per_day }}" required>
+  <button class="btn btn-outline-primary">Сохранить норму</button>
+</form>
+<form method="post" class="card card-body mb-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="restriction">
+  <label class="form-label">Особый день</label>
+  <input class="form-control mb-2" type="date" name="date" required>
+  <select name="kind" class="form-select mb-2">
+    <option value="rest">Отдых</option><option value="meeting">Встречи (50%)</option>
+    <option value="normal">Обычный день</option>
+  </select>
+  <button class="btn btn-outline-primary">Сохранить день</button>
+</form>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="plan">
+  <button class="btn btn-primary mb-3">Пересчитать план</button>
+</form>
+<div class="list-group">
+{% for slot in slots %}
+  <div class="list-group-item">{{ slot.date }} ·
+    {% if slot.task %}{{ slot.task.title }} · {{ slot.hours }} ч
+    {% else %}{{ 'Отдых' if slot.kind == 'rest' else 'Встречи' }}{% endif %}
+  </div>
+{% else %}<p>Расписание пока пусто.</p>{% endfor %}
+</div>
+{% endblock %}

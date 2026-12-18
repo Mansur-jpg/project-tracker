@@ -1,3 +1,43 @@
 {% extends "base.html" %}
-{% block title %}Проект — Project Tracker{% endblock %}
-{% block content %}{# TODO: детали проекта и задачи #}{% endblock %}
+{% block content %}
+<h1>{{ project.name }}</h1>
+<p>{{ project.description or 'Без описания' }}</p>
+<p>Приоритет {{ project.priority }} · Дедлайн {{ project.deadline or 'не указан' }}</p>
+<a class="btn btn-outline-primary" href="{{ url_for('projects.edit', project_id=project.id) }}">Редактировать</a>
+<form class="d-inline" method="post" action="{{ url_for('projects.delete', project_id=project.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-outline-danger">Удалить проект</button>
+</form>
+<hr>
+<h2>GitHub</h2>
+{% if project.github_url %}
+  <p>{{ project.github_url }}</p>
+  <form method="post" action="{{ url_for('projects.sync', project_id=project.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-outline-primary">Обновить статистику</button>
+  </form>
+{% else %}<p>Добавьте ссылку на репозиторий в настройках проекта.</p>{% endif %}
+{% if project.github_stat %}
+  <p>Коммиты {{ project.github_stat.commits }} · Открытые issues {{ project.github_stat.open_issues }}
+     · Последний push {{ project.github_stat.last_push or 'нет' }}</p>
+{% endif %}
+<hr>
+<h2>Задачи</h2>
+<a class="btn btn-primary mb-3" href="{{ url_for('tasks.create', project_id=project.id) }}">Добавить задачу</a>
+{% for task in project.tasks %}
+  <div class="card card-body mb-2">
+    <strong>{{ task.title }}</strong>
+    <span>{{ task.status }} · {{ task.priority }} · {{ task.deadline or 'без дедлайна' }}
+      · {{ task.actual_hours }}/{{ task.estimated_hours }} ч</span>
+    <div class="mt-2">
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('tasks.edit', task_id=task.id) }}">Изменить</a>
+      {% for endpoint, label in [('tasks.done', 'Выполнено'), ('tasks.delete', 'Удалить')] %}
+      <form class="d-inline" method="post" action="{{ url_for(endpoint, task_id=task.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-outline-secondary">{{ label }}</button>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+{% else %}<p>Задач пока нет.</p>{% endfor %}
+{% endblock %}
