@@ -4,6 +4,26 @@ import pytest
 from app.services.planner import build_plan
 from app.services.analyzer import risk_level, task_frame, chart_png, github_chart
 from app.services.github_client import GitHubClient, GitHubError
+from app.services.insights import activity
+
+
+def test_activity_uses_monday_to_sunday():
+    # Неделя пересекает границу года.
+    today = date(2027, 1, 3)
+    tasks = [SimpleNamespace(completion=SimpleNamespace(completed_on=day)) for day in
+             (date(2026, 12, 27), date(2026, 12, 28), today)]
+    days = activity(tasks, today)
+    assert [day["label"] for day in days] == ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+    assert days[0]["date"] == date(2026, 12, 28)
+    assert days[-1]["date"] == today
+    assert [day["count"] for day in days] == [1, 0, 0, 0, 0, 0, 1]
+
+
+def test_activity_on_monday_starts_new_week():
+    monday = date(2027, 1, 4)
+    days = activity([], monday)
+    assert days[0]["date"] == monday
+    assert days[-1]["date"] == date(2027, 1, 10)
 
 
 def test_plan_respects_capacity_and_deadline():

@@ -2,11 +2,10 @@
 {% block title %}Аналитика — Project Tracker{% endblock %}
 {% block content %}
 <div class="page-heading"><div><div class="eyebrow">Обзор результатов</div>
-  <h1>Аналитика</h1><p class="muted-copy">Что уже сделано и где нужна помощь.</p></div></div>
+  <h1>Аналитика</h1></div></div>
 <div class="analytics-grid">
   <section class="surface">
     <h2 class="section-title">Активность за 7 дней</h2>
-    <p class="muted-copy">Сколько задач ты завершил в каждый день.</p>
     <div class="activity-chart" role="img" aria-label="Количество завершённых задач по дням за неделю">
       {% for day in weekly %}
         <div class="activity-column">
@@ -16,7 +15,7 @@
         </div>
       {% endfor %}
     </div>
-    <p class="chart-note">Учитываются завершения, отмеченные в приложении. При возврате задачи в работу отметка снимается.</p>
+    <p class="chart-note">Сколько задач ты завершил в каждый день.</p>
   </section>
   <section class="surface">
     <h2 class="section-title">Задачи по состоянию</h2>
@@ -29,7 +28,6 @@
       <div><span><i class="legend-dot segment-{{ item.key }}"></i>{{ item.label }}</span><strong>{{ item.count }}</strong></div>
       {% endfor %}
     </div>
-    <p class="chart-note">Просроченные задачи выделены отдельно. Завершённые входят в категорию «Выполнено».</p>
   </section>
 </div>
 <section class="surface project-insights">

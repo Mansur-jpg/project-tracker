@@ -48,9 +48,10 @@ def task_distribution(tasks, today=None):
 
 
 def activity(tasks, today=None):
-    """Считает завершения по дням за последнюю неделю."""
+    """Считает завершения по дням текущей недели, с понедельника по воскресенье."""
     today = today or date.today()
-    counts = {today - timedelta(days=n): 0 for n in range(6, -1, -1)}
+    monday = today - timedelta(days=today.weekday())
+    counts = {monday + timedelta(days=n): 0 for n in range(7)}
     for task in tasks:
         if task.completion and task.completion.completed_on in counts:
             counts[task.completion.completed_on] += 1
